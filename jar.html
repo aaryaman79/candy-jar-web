@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CandyJar</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #1a1218;
+            --bg2: #211820;
+            --bg3: #2a1f28;
+            --surface: #2e2230;
+            --surface2: #3a2a3d;
+            --border: #4a3350;
+            --border2: #5a3f64;
+            --text: #f0e8f5;
+            --text2: #c4afd4;
+            --text3: #8a7099;
+            --pink: #f5a0c8;
+            --blue: #8ab4f5;
+            --green: #90d4a0;
+            --purple: #c0a0f0;
+            --red: #f09090;
+            --amber: #f0c080;
+            --gold: #ffd700;
+            --rare: #ff8c00;
+            --glow: rgba(200, 120, 255, 0.15);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .ambient {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 10%, rgba(120, 60, 160, 0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 400px 300px at 80% 80%, rgba(80, 40, 120, 0.10) 0%, transparent 70%),
+                radial-gradient(ellipse 300px 200px at 60% 30%, rgba(200, 100, 80, 0.06) 0%, transparent 60%);
+        }
+
+        .dust-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.6
+        }
+
+        .rain-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.25
+        }
+
+        .app {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: 220px 1fr 260px;
+            grid-template-rows: 60px 1fr;
+            min-height: 100vh;
+            gap: 0;
+        }
+
+        .header {
+            grid-column: 1/-1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: rgba(26, 18, 24, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--pink), var(--purple), var(--amber));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 0 8px rgba(240, 160, 200, 0.6))
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .header-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .header-btn:hover {
+            background: var(--surface2);
+            border-color: var(--border2);
+            color: var(--text)
+        }
+
+        .header-btn.active {
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.2), rgba(240, 160, 200, 0.2));
+            border-color: var(--purple);
+            color: var(--purple)
+        }
+
+        .sidebar {
+            background: rgba(33, 24, 32, 0.6);
+            border-right: 1px solid var(--border);
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            padding: 8px 16px 4px;
+            font-size: 11px;
+            color: var(--text3);
+            letter-spacing: 0.08em;
+            text-transform: uppercase
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 16px;
+            cursor: pointer;
+            color: var(--text2);
+            font-size: 14px;
+            border-left: 2px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: rgba(200, 120, 255, 0.06);
+            color: var(--text)
+        }
+
+        .nav-item.active {
+            background: rgba(200, 120, 255, 0.10);
+            border-left-color: var(--purple);
+            color: var(--text);
+        }
+
+        .nav-icon {
+            font-size: 16px;
+            width: 20px;
+            text-align: center
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            background: var(--purple);
+            color: #fff;
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .mood-bar {
+            margin: 12px 12px 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .mood-label {
+            font-size: 11px;
+            color: var(--text3);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em
+        }
+
+        .mood-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px
+        }
+
+        .mood-btn {
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            cursor: pointer;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            transition: all 0.2s;
+        }
+
+        .mood-btn:hover,
+        .mood-btn.active {
+            background: rgba(200, 120, 255, 0.2);
+            border-color: var(--purple);
+            color: var(--text)
+        }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 24px 16px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .stats-strip {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+        }
+
+        .stat-pill {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            text-align: center;
+        }
+
+        .stat-pill .val {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text)
+        }
+
+        .stat-pill .lbl {
+            font-size: 11px;
+            color: var(--text3);
+            margin-top: 2px
+        }
+
+        .streak-banner {
+            background: linear-gradient(135deg, rgba(255, 200, 0, 0.15), rgba(255, 150, 0, 0.1));
+            border: 1px solid rgba(255, 200, 0, 0.3);
+            border-radius: 12px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--amber);
+            margin-bottom: 16px;
+            animation: pulse-glow 2s ease-in-out infinite;
+            display: none;
+        }
+
+        .streak-banner.visible {
+            display: flex
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 200, 0, 0)
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(255, 200, 0, 0.2)
+            }
+        }
+
+        .sugar-rush {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .sugar-rush.active {
+            opacity: 1;
+            animation: rush-fade 3s forwards
+        }
+
+        @keyframes rush-fade {
+            0% {
+                opacity: 0
+            }
+
+            10% {
+                opacity: 1
+            }
+
+            70% {
+                opacity: 1
+            }
+
+            100% {
+                opacity: 0
+            }
+        }
+
+        .rush-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), var(--amber), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(255, 200, 0, 0.5));
+            animation: rush-bounce 0.5s ease-out;
+        }
+
+        @keyframes rush-bounce {
+            0% {
+                transform: scale(0) rotate(-10deg)
+            }
+
+            60% {
+                transform: scale(1.2) rotate(5deg)
+            }
+
+            100% {
+                transform: scale(1) rotate(0)
+            }
+        }
+
+        .jar-container {
+            position: relative;
+            width: 280px;
+            height: 360px;
+            cursor: pointer;
+            filter: drop-shadow(0 20px 60px rgba(0, 0, 0, 0.5));
+        }
+
+        .jar-svg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .candy-canvas {
+            position: absolute;
+            left: 36px;
+            top: 40px;
+            width: 208px;
+            height: 290px;
+            border-radius: 0 0 80px 80px;
+            overflow: hidden;
+        }
+
+        .candy-item {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s;
+            user-select: none;
+            transform-origin: center;
+        }
+
+        .candy-item:hover {
+            transform: scale(1.15) rotate(5deg) !important;
+            z-index: 50 !important
+        }
+
+        .candy-item.completing {
+            animation: candy-eat 0.6s forwards
+        }
+
+        @keyframes candy-eat {
+            0% {
+                transform: scale(1)
+            }
+
+            30% {
+                transform: scale(1.3)
+            }
+
+            60% {
+                transform: scale(0.5) rotate(180deg);
+                opacity: 0.5
+            }
+
+            100% {
+                transform: scale(0);
+                opacity: 0
+            }
+        }
+
+        .candy-item.dropping {
+            animation: candy-drop var(--drop-dur, 0.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards
+        }
+
+        @keyframes candy-drop {
+            0% {
+                transform: translateY(-200px) rotate(0deg);
+                opacity: 0
+            }
+
+            60% {
+                opacity: 1
+            }
+
+            80% {
+                transform: translateY(var(--land-y, 0px)) rotate(var(--land-r, 0deg)) scaleY(0.85)
+            }
+
+            90% {
+                transform: translateY(calc(var(--land-y, 0px) - 10px)) rotate(var(--land-r, 0deg)) scaleY(1.05)
+            }
+
+            100% {
+                transform: translateY(var(--land-y, 0px)) rotate(var(--land-r, 0deg)) scaleY(1)
+            }
+        }
+
+        .candy-tooltip {
+            position: fixed;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 12px;
+            padding: 12px 16px;
+            pointer-events: none;
+            z-index: 200;
+            min-width: 180px;
+            max-width: 240px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transition: opacity 0.15s;
+            font-size: 13px;
+        }
+
+        .candy-tooltip.visible {
+            opacity: 1
+        }
+
+        .tt-name {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px
+        }
+
+        .tt-type {
+            font-size: 11px;
+            color: var(--text3);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em
+        }
+
+        .tt-row {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text2);
+            font-size: 12px;
+            margin-bottom: 3px
+        }
+
+        .tt-row span:last-child {
+            color: var(--text)
+        }
+
+        .tt-hint {
+            font-size: 11px;
+            color: var(--text3);
+            margin-top: 8px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            padding-top: 8px
+        }
+
+        .jar-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .jar-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .jar-btn:hover {
+            background: var(--surface2);
+            border-color: var(--border2);
+            color: var(--text);
+            transform: translateY(-2px)
+        }
+
+        .jar-btn.special {
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.2), rgba(240, 160, 200, 0.15));
+            border-color: var(--purple);
+            color: var(--purple);
+        }
+
+        .jar-btn.special:hover {
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.3), rgba(240, 160, 200, 0.25));
+            transform: translateY(-2px)
+        }
+
+        @keyframes jar-shake {
+
+            0%,
+            100% {
+                transform: rotate(0deg)
+            }
+
+            10% {
+                transform: rotate(-8deg) translateX(-8px)
+            }
+
+            20% {
+                transform: rotate(8deg) translateX(8px)
+            }
+
+            30% {
+                transform: rotate(-6deg) translateX(-6px)
+            }
+
+            40% {
+                transform: rotate(6deg) translateX(6px)
+            }
+
+            50% {
+                transform: rotate(-4deg) translateX(-4px)
+            }
+
+            60% {
+                transform: rotate(4deg) translateX(4px)
+            }
+
+            70% {
+                transform: rotate(-2deg) translateX(-2px)
+            }
+
+            80% {
+                transform: rotate(2deg) translateX(2px)
+            }
+
+            90% {
+                transform: rotate(-1deg)
+            }
+        }
+
+        .jar-shaking {
+            animation: jar-shake 0.8s ease-in-out
+        }
+
+        .right-panel {
+            background: rgba(33, 24, 32, 0.6);
+            border-left: 1px solid var(--border);
+            padding: 20px 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            color: var(--text3);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.25), rgba(240, 160, 200, 0.15));
+            border: 1px solid var(--purple);
+            color: var(--purple);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .add-btn:hover {
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.35), rgba(240, 160, 200, 0.25));
+            transform: translateY(-1px)
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: all
+        }
+
+        .modal {
+            background: var(--bg2);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            padding: 28px;
+            width: 400px;
+            max-width: 90vw;
+            transform: translateY(20px) scale(0.97);
+            transition: transform 0.2s;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-overlay.open .modal {
+            transform: translateY(0) scale(1)
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        .form-group {
+            margin-bottom: 14px
+        }
+
+        .form-label {
+            font-size: 12px;
+            color: var(--text3);
+            margin-bottom: 6px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.06em
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            border-color: var(--border2)
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 60px
+        }
+
+        .form-select option {
+            background: var(--bg2)
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .candy-preview-bar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: var(--text2);
+        }
+
+        .preview-candy {
+            font-size: 24px;
+            animation: float 2s ease-in-out infinite
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-4px)
+            }
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.4), rgba(240, 160, 200, 0.3));
+            border: 1px solid var(--purple);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, rgba(200, 120, 255, 0.5), rgba(240, 160, 200, 0.4))
+        }
+
+        .btn-secondary {
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text2);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border2);
+            color: var(--text)
+        }
+
+        .task-mini {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .task-mini:last-child {
+            border-bottom: none
+        }
+
+        .task-mini:hover {
+            padding-left: 4px
+        }
+
+        .task-candy-icon {
+            font-size: 18px
+        }
+
+        .task-mini-info {
+            flex: 1;
+            min-width: 0
+        }
+
+        .task-mini-name {
+            font-size: 13px;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .task-mini-meta {
+            font-size: 11px;
+            color: var(--text3);
+            margin-top: 1px
+        }
+
+        .task-complete-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            color: var(--text3);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .task-complete-btn:hover {
+            background: rgba(144, 212, 160, 0.2);
+            border-color: var(--green);
+            color: var(--green)
+        }
+
+        .fortune {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.08), rgba(255, 150, 0, 0.05));
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .fortune-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            display: block
+        }
+
+        .fortune-quote {
+            font-size: 13px;
+            color: var(--text2);
+            line-height: 1.5;
+            font-style: italic
+        }
+
+        .fortune-author {
+            font-size: 11px;
+            color: var(--text3);
+            margin-top: 6px
+        }
+
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 300;
+            font-size: 14px;
+            animation: sparkle-fly var(--dur, 1s) ease-out forwards;
+        }
+
+        @keyframes sparkle-fly {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1
+            }
+
+            100% {
+                transform: translate(var(--dx, 0px), var(--dy, -60px)) scale(0);
+                opacity: 0
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px
+        }
+
+        .fortune-candy-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 8px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 150, 0, 0.08));
+            border: 1px solid rgba(255, 215, 0, 0.25);
+            color: var(--amber);
+            font-size: 13px;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .fortune-candy-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.18), rgba(255, 150, 0, 0.14));
+            transform: translateY(-1px)
+        }
+
+        .fortune-candy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none
+        }
+
+        @media(max-width:700px) {
+            .app {
+                grid-template-columns: 1fr;
+                grid-template-rows: 60px auto 1fr auto
+            }
+
+            .sidebar,
+            .right-panel {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient"></div>
+    <canvas class="dust-canvas" id="dustCanvas"></canvas>
+    <canvas class="rain-canvas" id="rainCanvas"></canvas>
+
+    <div class="sugar-rush" id="sugarRush">
+        <div class="rush-text" id="rushText">🍬 SUGAR RUSH!</div>
+    </div>
+
+    <div class="candy-tooltip" id="candyTooltip">
+        <div class="tt-name" id="tt-name"></div>
+        <div class="tt-type" id="tt-type"></div>
+        <div class="tt-row"><span>⏱ Time</span><span id="tt-time"></span></div>
+        <div class="tt-row"><span>📅 Due</span><span id="tt-due"></span></div>
+        <div class="tt-row"><span>🏷 Mood</span><span id="tt-mood"></span></div>
+        <div class="tt-hint">Double-click to complete · Click to highlight</div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-title">🍬 Drop a new candy</div>
+            <div class="candy-preview-bar">
+                <span class="preview-candy" id="previewCandy">🟣</span>
+                <span id="previewText">Pick size & mood to see your candy</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Task name</label>
+                <input class="form-input" id="taskName" placeholder="What needs to get done?" autocomplete="off">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Size / difficulty</label>
+                    <select class="form-select" id="taskSize" onchange="updatePreview()">
+                        <option value="tiny">🟡 Tiny — Jellybean</option>
+                        <option value="medium" selected>🔵 Medium — Wrapped</option>
+                        <option value="large">🟤 Large — Chocolate</option>
+                        <option value="massive">🌈 Massive — Lollipop</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mood / type</label>
+                    <select class="form-select" id="taskMood" onchange="updatePreview()">
+                        <option value="fun">🌸 Fun</option>
+                        <option value="study">📘 Study</option>
+                        <option value="health">🌿 Health</option>
+                        <option value="creative">✨ Creative</option>
+                        <option value="urgent">🔥 Urgent</option>
+                        <option value="painful">💀 Painful</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Est. time</label>
+                    <select class="form-select" id="taskTime">
+                        <option>5 min</option>
+                        <option>15 min</option>
+                        <option>30 min</option>
+                        <option>1 hr</option>
+                        <option>2 hr</option>
+                        <option>Half day</option>
+                        <option>Full day</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Deadline</label>
+                    <input class="form-input" id="taskDeadline" type="date">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notes (optional)</label>
+                <textarea class="form-textarea" id="taskNotes" placeholder="Any extra details..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn-primary" onclick="addTask()">Drop into jar ✦</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app">
+        <header class="header">
+            <div class="logo"><span class="logo-icon">🍬</span>CandyJar</div>
+            <div class="header-actions">
+                <button class="header-btn active" id="rainBtn" onclick="toggleRain()">🌧 Rain</button>
+                <button class="header-btn" id="asmrBtn">🎵 Lo-fi</button>
+                <div
+                    style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink));display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer">
+                    ✦</div>
+            </div>
+        </header>
+
+        <aside class="sidebar">
+            <div class="nav-section">Navigate</div>
+            <div class="nav-item active" onclick="setNav(this)"><span class="nav-icon">🫙</span>My Jar<span
+                    class="nav-badge" id="taskCountBadge">0</span></div>
+            <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">📋</span>Task List</div>
+            <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">📊</span>Progress</div>
+            <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">🎴</span>Collection</div>
+            <div class="nav-item" onclick="setNav(this)"><span class="nav-icon">👥</span>Friend Jars</div>
+            <div class="nav-section" style="margin-top:8px">Moods</div>
+            <div class="mood-bar">
+                <div class="mood-label">How are you feeling?</div>
+                <div class="mood-options">
+                    <button class="mood-btn active" onclick="setMood(this,'😴 Tired')">😴 Tired</button>
+                    <button class="mood-btn" onclick="setMood(this,'🎯 Focused')">🎯 Focused</button>
+                    <button class="mood-btn" onclick="setMood(this,'🦥 Lazy')">🦥 Lazy</button>
+                    <button class="mood-btn" onclick="setMood(this,'⚡ Energetic')">⚡ Energy</button>
+                    <button class="mood-btn" onclick="setMood(this,'😤 Stressed')">😤 Stress</button>
+                </div>
+            </div>
+            <div style="padding:12px;margin-top:auto">
+                <div style="font-size:11px;color:var(--text3);text-align:center;line-height:1.5">
+                    🕰 <span id="clockDisplay"></span><br>
+                    <span style="color:var(--text3)">cozy evening energy</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="streak-banner" id="streakBanner">
+                ⚡ <strong>Sugar Rush!</strong> <span id="streakCount">3</span> tasks crushed in a row!
+            </div>
+            <div class="stats-strip">
+                <div class="stat-pill">
+                    <div class="val" id="statTotal">0</div>
+                    <div class="lbl">In Jar</div>
+                </div>
+                <div class="stat-pill">
+                    <div class="val" id="statDone">0</div>
+                    <div class="lbl">Eaten 🍬</div>
+                </div>
+                <div class="stat-pill">
+                    <div class="val" id="statStreak">0</div>
+                    <div class="lbl">Streak 🔥</div>
+                </div>
+                <div class="stat-pill">
+                    <div class="val" id="statRare">0</div>
+                    <div class="lbl">Rare ✦</div>
+                </div>
+            </div>
+
+            <div class="jar-container" id="jarContainer">
+                <svg class="jar-svg" viewBox="0 0 280 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M36 80 L36 320 Q36 350 70 350 L210 350 Q244 350 244 320 L244 80 Z"
+                        fill="rgba(180,160,220,0.04)" stroke="rgba(200,180,240,0.3)" stroke-width="1.5" />
+                    <path d="M46 90 L46 310 Q46 335 60 340" stroke="rgba(255,255,255,0.12)" stroke-width="3"
+                        stroke-linecap="round" fill="none" />
+                    <path d="M60 95 L60 200" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" stroke-linecap="round"
+                        fill="none" />
+                    <path d="M55 52 L225 52 Q232 52 232 60 L232 80 L48 80 L48 60 Q48 52 55 52Z"
+                        fill="rgba(180,160,220,0.06)" stroke="rgba(200,180,240,0.3)" stroke-width="1.2" />
+                    <path d="M60 30 L220 30 Q228 30 228 42 L228 52 L52 52 L52 42 Q52 30 60 30Z"
+                        fill="rgba(120,80,160,0.2)" stroke="rgba(200,180,240,0.4)" stroke-width="1.2" />
+                    <path d="M68 38 L212 38" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-linecap="round" />
+                    <path d="M52 52 L228 52" stroke="rgba(255,255,255,0.15)" stroke-width="0.8" />
+                    <path d="M36 310 Q36 350 70 350 L210 350 Q244 350 244 310 Z" fill="rgba(0,0,0,0.15)"
+                        stroke="none" />
+                    <rect x="90" y="170" width="100" height="50" rx="6" fill="rgba(200,150,240,0.06)"
+                        stroke="rgba(200,180,240,0.15)" stroke-width="0.8" />
+                    <text x="140" y="192" text-anchor="middle" fill="rgba(200,180,240,0.35)" font-size="9"
+                        font-family="DM Sans,sans-serif" letter-spacing="1">CANDY</text>
+                    <text x="140" y="208" text-anchor="middle" fill="rgba(200,180,240,0.35)" font-size="11"
+                        font-family="Playfair Display,serif">JAR</text>
+                    <ellipse id="jarFog" cx="140" cy="80" rx="100" ry="20" fill="rgba(200,180,240,0)" />
+                </svg>
+                <div class="candy-canvas" id="candyCanvas"></div>
+            </div>
+
+            <div class="jar-actions">
+                <button class="jar-btn" onclick="shakeJar()">🫙 Shake</button>
+                <button class="jar-btn special" onclick="pullRandom()">🎲 Random Task</button>
+                <button class="jar-btn" onclick="openModal()">+ Add Task</button>
+            </div>
+        </main>
+
+        <aside class="right-panel">
+            <div class="panel-section">
+                <div class="panel-title">✦ Daily Fortune</div>
+                <button class="fortune-candy-btn" id="fortuneBtn" onclick="drawFortune()">🍀 Open Today's Fortune
+                    Candy</button>
+                <div class="fortune" id="fortuneDisplay" style="display:none">
+                    <span class="fortune-icon" id="fortuneIcon">🌟</span>
+                    <div class="fortune-quote" id="fortuneQuote"></div>
+                    <div class="fortune-author" id="fortuneAuthor"></div>
+                </div>
+            </div>
+            <div class="panel-section" style="flex:1">
+                <div class="panel-title">📋 In The Jar</div>
+                <div id="taskList" style="display:flex;flex-direction:column">
+                    <div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">
+                        No candies yet!<br>Add your first task 🍬
+                    </div>
+                </div>
+            </div>
+            <button class="add-btn" onclick="openModal()">＋ Drop a New Candy</button>
+        </aside>
+    </div>
+
+    <script>
+        let tasks = [];
+        let completedCount = 0;
+        let streak = 0;
+        let rareCount = 0;
+        let rainEnabled = true;
+
+        const CANDY_CONFIG = {
+            tiny: { emoji: '🟡', label: 'Jellybean', w: 18, h: 12, shape: 'jellybean' },
+            medium: { emoji: '🔵', label: 'Wrapped Candy', w: 28, h: 20, shape: 'wrapped' },
+            large: { emoji: '🟤', label: 'Chocolate Bar', w: 36, h: 14, shape: 'choc' },
+            massive: { emoji: '🌈', label: 'Lollipop', w: 16, h: 40, shape: 'lollipop' }
+        };
+
+        const MOOD_COLORS = {
+            fun: { h: '#f5a0c8', g: '#f5a0c8', s: '#c8507a', glow: 'rgba(245,160,200,0.4)' },
+            study: { h: '#90b4f5', g: '#8ab4f5', s: '#3060c0', glow: 'rgba(138,180,245,0.4)' },
+            health: { h: '#90d4a0', g: '#90d4a0', s: '#308050', glow: 'rgba(144,212,160,0.4)' },
+            creative: { h: '#c8a0f0', g: '#c0a0f0', s: '#7040c0', glow: 'rgba(192,160,240,0.4)' },
+            urgent: { h: '#f09080', g: '#f09090', s: '#c03020', glow: 'rgba(240,144,144,0.4)' },
+            painful: { h: '#a090b0', g: '#907090', s: '#302040', glow: 'rgba(144,112,144,0.4)' }
+        };
+
+        const FORTUNES = [
+            { icon: '🌟', quote: 'Small steps every day lead to extraordinary results. Start with one candy.', author: '— CandyJar Wisdom' },
+            { icon: '🍀', quote: 'The secret of getting ahead is getting started. Your jar awaits.', author: '— Mark Twain' },
+            { icon: '🌙', quote: 'Rest is not idleness. A full jar tomorrow starts with rest today.', author: '— CandyJar Wisdom' },
+            { icon: '✨', quote: 'You are doing better than you think. Look how many candies you have eaten!', author: '— Your Jar' },
+            { icon: '🎯', quote: 'Focus on one candy at a time. The jar fills itself, one task at a time.', author: '— CandyJar Wisdom' },
+            { icon: '🌸', quote: 'Difficult tasks are rare candies in disguise. Unwrap them bravely.', author: '— Your Jar' }
+        ];
+
+        const dustCanvas = document.getElementById('dustCanvas');
+        const dustCtx = dustCanvas.getContext('2d');
+        const rainCanvas = document.getElementById('rainCanvas');
+        const rainCtx = rainCanvas.getContext('2d');
+
+        function resizeCanvases() {
+            dustCanvas.width = rainCanvas.width = window.innerWidth;
+            dustCanvas.height = rainCanvas.height = window.innerHeight;
+        }
+        resizeCanvases();
+        window.addEventListener('resize', resizeCanvases);
+
+        const dustParticles = Array.from({ length: 50 }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: Math.random() * 1.5 + 0.5,
+            vx: (Math.random() - 0.5) * 0.2,
+            vy: Math.random() * -0.15 - 0.05,
+            op: Math.random() * 0.4 + 0.1
+        }));
+
+        function animateDust() {
+            dustCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+            dustParticles.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.y < 0) p.y = dustCanvas.height;
+                if (p.x < 0) p.x = dustCanvas.width;
+                if (p.x > dustCanvas.width) p.x = 0;
+                dustCtx.beginPath();
+                dustCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                dustCtx.fillStyle = `rgba(200,180,240,${p.op})`;
+                dustCtx.fill();
+            });
+            requestAnimationFrame(animateDust);
+        }
+        animateDust();
+
+        const rainDrops = Array.from({ length: 120 }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            l: Math.random() * 15 + 8,
+            v: Math.random() * 4 + 6,
+            op: Math.random() * 0.3 + 0.1
+        }));
+
+        function animateRain() {
+            if (!rainEnabled) { rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height); requestAnimationFrame(animateRain); return; }
+            rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+            rainDrops.forEach(d => {
+                d.y += d.v; d.x += d.v * 0.15;
+                if (d.y > rainCanvas.height) { d.y = -d.l; d.x = Math.random() * rainCanvas.width }
+                rainCtx.beginPath();
+                rainCtx.moveTo(d.x, d.y);
+                rainCtx.lineTo(d.x + d.l * 0.12, d.y + d.l);
+                rainCtx.strokeStyle = `rgba(180,200,255,${d.op})`;
+                rainCtx.lineWidth = 0.8;
+                rainCtx.stroke();
+            });
+            requestAnimationFrame(animateRain);
+        }
+        animateRain();
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clockDisplay').textContent =
+                now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        function drawCandy(task) {
+            const cfg = CANDY_CONFIG[task.size];
+            const col = MOOD_COLORS[task.mood];
+            const canvas = document.createElement('canvas');
+            const s = window.devicePixelRatio || 1;
+            const w = cfg.w + 12, h = cfg.h + 12;
+            canvas.width = w * s; canvas.height = h * s;
+            canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+            const ctx = canvas.getContext('2d');
+            ctx.scale(s, s);
+            const cx = w / 2, cy = h / 2;
+
+            if (task.size === 'tiny') {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(Math.random() * Math.PI * 2);
+                const grad = ctx.createLinearGradient(-cfg.w / 2, -cfg.h / 2, cfg.w / 2, cfg.h / 2);
+                grad.addColorStop(0, 'rgba(255,255,255,0.5)');
+                grad.addColorStop(0.4, col.h);
+                grad.addColorStop(1, col.s);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, cfg.w / 2, cfg.h / 2, 0, 0, Math.PI * 2);
+                ctx.fillStyle = grad; ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 0.5; ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(-cfg.w * 0.15, -cfg.h * 0.2, cfg.w * 0.2, cfg.h * 0.15, Math.PI * 0.3, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+                ctx.restore();
+            } else if (task.size === 'medium') {
+                const r = cfg.w / 2, rh = cfg.h / 2;
+                const grad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
+                grad.addColorStop(0, col.s);
+                grad.addColorStop(0.5, col.h);
+                grad.addColorStop(1, col.s);
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, r, rh, 0, 0, Math.PI * 2);
+                ctx.fillStyle = grad; ctx.fill();
+                ['left', 'right'].forEach((side, i) => {
+                    const sx = side === 'left' ? cx - r - 4 : cx + r + 4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + (i === 0 ? -r : r), cy - rh + 2);
+                    ctx.bezierCurveTo(sx, cy - rh, sx, cy + rh, cx + (i === 0 ? -r : r), cy + rh - 2);
+                    ctx.strokeStyle = col.s; ctx.lineWidth = 5; ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.stroke();
+                });
+                ctx.beginPath();
+                ctx.ellipse(cx - r * 0.25, cy - rh * 0.3, r * 0.3, rh * 0.2, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+            } else if (task.size === 'large') {
+                const bar = ctx.createLinearGradient(cx - cfg.w / 2, cy - cfg.h / 2, cx - cfg.w / 2, cy + cfg.h / 2);
+                bar.addColorStop(0, 'rgba(255,255,255,0.2)');
+                bar.addColorStop(0.3, col.h);
+                bar.addColorStop(1, col.s);
+                ctx.beginPath();
+                ctx.roundRect(cx - cfg.w / 2, cy - cfg.h / 2, cfg.w, cfg.h, 3);
+                ctx.fillStyle = bar; ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 0.5; ctx.stroke();
+                const seg = cfg.w / 3;
+                for (let i = 1; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx - cfg.w / 2 + seg * i, cy - cfg.h / 2 + 2);
+                    ctx.lineTo(cx - cfg.w / 2 + seg * i, cy + cfg.h / 2 - 2);
+                    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.roundRect(cx - cfg.w / 2 + 3, cy - cfg.h / 2 + 2, cfg.w * 0.3, cfg.h * 0.3, 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
+            } else {
+                const lw = 14, lh = 14;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + lh);
+                ctx.lineTo(cx + 2, cy + cfg.h / 2 - 2);
+                ctx.strokeStyle = 'rgba(200,200,200,0.5)'; ctx.lineWidth = 2.5; ctx.stroke();
+                const pGrad = ctx.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, lw);
+                pGrad.addColorStop(0, 'rgba(255,255,255,0.7)');
+                pGrad.addColorStop(0.3, col.h);
+                pGrad.addColorStop(0.7, col.g);
+                pGrad.addColorStop(1, col.s);
+                ctx.beginPath();
+                ctx.arc(cx, cy, lw, 0, Math.PI * 2);
+                ctx.fillStyle = pGrad; ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 0.5; ctx.stroke();
+                ctx.beginPath();
+                for (let a = 0; a < Math.PI * 2; a += 0.1) {
+                    const rr = a / (Math.PI * 2) * lw * 0.8;
+                    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+                    if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx - 5, cy - 5, 4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+            }
+            return canvas;
+        }
+
+        function positionCandy(task) {
+            const jc = document.getElementById('candyCanvas');
+            const jw = jc.offsetWidth, jh = jc.offsetHeight;
+            const cfg = CANDY_CONFIG[task.size];
+            const idx = tasks.indexOf(task);
+            const row = Math.floor(idx / 4);
+            const col2 = idx % 4;
+            const stagger = (col2 % 2) * 5;
+            let x = 10 + col2 * (jw / 4) + Math.random() * 20 - 10;
+            let y = jh - cfg.h - 12 - row * 22 + stagger;
+            x = Math.max(4, Math.min(x, jw - cfg.w - 12));
+            y = Math.max(4, Math.min(y, jh - cfg.h - 4));
+            return { x, y };
+        }
+
+        function addCandyToJar(task) {
+            const jc = document.getElementById('candyCanvas');
+            const pos = positionCandy(task);
+            const cfg = CANDY_CONFIG[task.size];
+            const col = MOOD_COLORS[task.mood];
+            const wrapper = document.createElement('div');
+            wrapper.className = 'candy-item dropping';
+            wrapper.dataset.id = task.id;
+            const rot = (Math.random() - 0.5) * 30;
+            const dur = 0.6 + Math.random() * 0.4;
+            wrapper.style.cssText = `left:${pos.x}px;top:${pos.y}px;--land-y:0px;--land-r:${rot}deg;--drop-dur:${dur}s;transform:rotate(${rot}deg);z-index:${tasks.indexOf(task) + 1};filter:drop-shadow(0 2px 6px ${col.glow});`;
+            const candyCanvas = drawCandy(task);
+            wrapper.appendChild(candyCanvas);
+            jc.appendChild(wrapper);
+            wrapper.addEventListener('mouseenter', e => showTooltip(task, e));
+            wrapper.addEventListener('mouseleave', hideTooltip);
+            wrapper.addEventListener('mousemove', e => moveTooltip(e));
+            wrapper.addEventListener('dblclick', () => completeTask(task.id));
+            setTimeout(() => { wrapper.classList.remove('dropping') }, dur * 1000 + 100);
+            if (tasks.length > 10) {
+                document.getElementById('jarFog').setAttribute('fill', 'rgba(200,180,240,0.04)');
+            }
+            updateStats();
+            renderTaskList();
+        }
+
+        function showTooltip(task, e) {
+            const tt = document.getElementById('candyTooltip');
+            const cfg = CANDY_CONFIG[task.size];
+            document.getElementById('tt-name').textContent = task.name;
+            document.getElementById('tt-type').textContent = `${cfg.emoji} ${cfg.label} · ${task.mood}`;
+            document.getElementById('tt-time').textContent = task.time;
+            document.getElementById('tt-due').textContent = task.deadline || 'No deadline';
+            document.getElementById('tt-mood').textContent = task.mood;
+            tt.style.left = (e.clientX + 14) + 'px';
+            tt.style.top = (e.clientY - 10) + 'px';
+            tt.classList.add('visible');
+        }
+        function moveTooltip(e) {
+            const tt = document.getElementById('candyTooltip');
+            tt.style.left = (e.clientX + 14) + 'px';
+            tt.style.top = (e.clientY - 10) + 'px';
+        }
+        function hideTooltip() {
+            document.getElementById('candyTooltip').classList.remove('visible');
+        }
+
+        function completeTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            hideTooltip();
+            const el = document.querySelector(`.candy-item[data-id="${id}"]`);
+            if (el) { el.classList.add('completing'); spawnSparkles(el); setTimeout(() => el.remove(), 600); }
+            tasks = tasks.filter(t => t.id !== id);
+            completedCount++; streak++;
+            if (task.size === 'massive' || task.size === 'large') { rareCount++; setTimeout(() => showRareDrop(), 800); }
+            if (streak >= 3) { showSugarRush(streak); }
+            updateStats(); renderTaskList();
+            clearTimeout(window._streakTimer);
+            window._streakTimer = setTimeout(() => { streak = 0; updateStats() }, 120000);
+        }
+
+        function spawnSparkles(el) {
+            const rect = el.getBoundingClientRect();
+            const emojis = ['✦', '⭐', '💫', '✨', '🌟', '💥'];
+            for (let i = 0; i < 8; i++) {
+                const sp = document.createElement('div');
+                sp.className = 'sparkle';
+                const dx = (Math.random() - 0.5) * 100, dy = -(Math.random() * 80 + 20);
+                sp.style.cssText = `left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 2}px;--dx:${dx}px;--dy:${dy}px;--dur:${0.6 + Math.random() * 0.6}s;animation-delay:${Math.random() * 0.2}s;`;
+                sp.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                document.body.appendChild(sp);
+                setTimeout(() => sp.remove(), 1500);
+            }
+        }
+
+        function showSugarRush(count) {
+            const el = document.getElementById('sugarRush');
+            document.getElementById('rushText').textContent = `🍬 SUGAR RUSH ×${count}!`;
+            el.classList.remove('active');
+            void el.offsetWidth;
+            el.classList.add('active');
+            document.getElementById('streakBanner').classList.add('visible');
+            document.getElementById('streakCount').textContent = count;
+            setTimeout(() => { el.classList.remove('active'); if (streak < 3) document.getElementById('streakBanner').classList.remove('visible'); }, 3000);
+        }
+
+        function showRareDrop() {
+            const notif = document.createElement('div');
+            notif.style.cssText = `position:fixed;top:80px;right:24px;z-index:400;background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,150,0,0.15));border:1px solid rgba(255,215,0,0.4);border-radius:14px;padding:12px 18px;color:#ffd700;font-size:13px;box-shadow:0 4px 20px rgba(255,200,0,0.2);animation:notif-in 0.3s ease-out;font-family:'DM Sans',sans-serif;`;
+            notif.innerHTML = '<strong>✦ Rare Candy Unlocked!</strong><br><span style="color:rgba(255,200,0,0.7);font-size:12px">Golden wrapper added to collection</span>';
+            document.body.appendChild(notif);
+            const style = document.createElement('style');
+            style.textContent = '@keyframes notif-in{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}';
+            document.head.appendChild(style);
+            setTimeout(() => notif.remove(), 3500);
+        }
+
+        function shakeJar() {
+            const jc = document.getElementById('jarContainer');
+            jc.classList.add('jar-shaking');
+            document.querySelectorAll('.candy-item').forEach(el => {
+                el.style.transition = 'transform 0.15s';
+                const r = (Math.random() - 0.5) * 20;
+                const tx = (Math.random() - 0.5) * 10, ty = (Math.random() - 0.5) * 6;
+                el.style.transform = `rotate(${r}deg) translate(${tx}px,${ty}px)`;
+                setTimeout(() => { el.style.transform = ''; el.style.transition = 'transform 0.3s ease-out' }, 400);
+            });
+            setTimeout(() => jc.classList.remove('jar-shaking'), 900);
+        }
+
+        function pullRandom() {
+            if (!tasks.length) return;
+            const task = tasks[Math.floor(Math.random() * tasks.length)];
+            const el = document.querySelector(`.candy-item[data-id="${task.id}"]`);
+            if (el) {
+                el.style.transition = 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.3s';
+                el.style.transform = 'scale(2) rotate(15deg)';
+                el.style.zIndex = 100;
+                el.style.filter = `drop-shadow(0 0 20px ${MOOD_COLORS[task.mood].glow}) drop-shadow(0 0 40px ${MOOD_COLORS[task.mood].glow})`;
+                showTooltip(task, { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
+                setTimeout(() => { el.style.transform = ''; el.style.zIndex = ''; el.style.filter = ''; hideTooltip(); }, 2500);
+            }
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.add('open');
+            document.getElementById('taskName').focus();
+            updatePreview();
+        }
+        function closeModal() { document.getElementById('modal').classList.remove('open') }
+        document.getElementById('modal').addEventListener('click', e => {
+            if (e.target === document.getElementById('modal')) closeModal();
+        });
+
+        function updatePreview() {
+            const size = document.getElementById('taskSize').value;
+            const mood = document.getElementById('taskMood').value;
+            const cfg = CANDY_CONFIG[size];
+            const col = MOOD_COLORS[mood];
+            const moodLabels = { fun: '🌸 fun', study: '📘 study', health: '🌿 health', creative: '✨ creative', urgent: '🔥 urgent', painful: '💀 painful' };
+            document.getElementById('previewCandy').style.color = col.h;
+            document.getElementById('previewCandy').textContent = size === 'tiny' ? '🟡' : size === 'medium' ? '🍬' : size === 'large' ? '🍫' : '🍭';
+            document.getElementById('previewText').textContent = `${cfg.label} · ${moodLabels[mood]}`;
+            document.getElementById('previewText').style.color = col.h;
+        }
+
+        function addTask() {
+            const name = document.getElementById('taskName').value.trim();
+            if (!name) return;
+            const task = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+                name, size: document.getElementById('taskSize').value,
+                mood: document.getElementById('taskMood').value,
+                time: document.getElementById('taskTime').value,
+                deadline: document.getElementById('taskDeadline').value,
+                notes: document.getElementById('taskNotes').value,
+                rare: document.getElementById('taskSize').value === 'massive' && Math.random() < 0.3,
+                added: Date.now()
+            };
+            tasks.push(task);
+            closeModal();
+            document.getElementById('taskName').value = '';
+            document.getElementById('taskNotes').value = '';
+            document.getElementById('taskDeadline').value = '';
+            addCandyToJar(task);
+        }
+
+        document.getElementById('taskName').addEventListener('keydown', e => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        function renderTaskList() {
+            const list = document.getElementById('taskList');
+            if (!tasks.length) {
+                list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">No candies yet!<br>Add your first task 🍬</div>';
+                return;
+            }
+            list.innerHTML = tasks.map(t => {
+                const cfg = CANDY_CONFIG[t.size];
+                const col = MOOD_COLORS[t.mood];
+                const moodEmoji = { fun: '🌸', study: '📘', health: '🌿', creative: '✨', urgent: '🔥', painful: '💀' }[t.mood];
+                return `<div class="task-mini" onclick="highlightCandy('${t.id}')">
+      <span class="task-candy-icon" style="color:${col.h}">${t.size === 'tiny' ? '🟡' : t.size === 'medium' ? '🍬' : t.size === 'large' ? '🍫' : '🍭'}</span>
+      <div class="task-mini-info">
+        <div class="task-mini-name">${t.name}</div>
+        <div class="task-mini-meta">${moodEmoji} ${t.mood} · ${t.time}</div>
+      </div>
+      <button class="task-complete-btn" onclick="event.stopPropagation();completeTask('${t.id}')" title="Mark complete">✓</button>
+    </div>`;
+            }).join('');
+        }
+
+        function highlightCandy(id) {
+            const el = document.querySelector(`.candy-item[data-id="${id}"]`);
+            if (!el) return;
+            el.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1),filter 0.3s';
+            el.style.transform = 'scale(1.5)'; el.style.zIndex = 90;
+            const task = tasks.find(t => t.id === id);
+            el.style.filter = `drop-shadow(0 0 14px ${MOOD_COLORS[task?.mood || 'fun'].glow})`;
+            setTimeout(() => { el.style.transform = ''; el.style.zIndex = ''; el.style.filter = ''; }, 1200);
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').textContent = tasks.length;
+            document.getElementById('statDone').textContent = completedCount;
+            document.getElementById('statStreak').textContent = streak;
+            document.getElementById('statRare').textContent = rareCount;
+            document.getElementById('taskCountBadge').textContent = tasks.length;
+            if (streak < 3) document.getElementById('streakBanner').classList.remove('visible');
+        }
+
+        function drawFortune() {
+            const btn = document.getElementById('fortuneBtn');
+            btn.disabled = true; btn.textContent = '✦ Fortune revealed!';
+            const f = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+            document.getElementById('fortuneIcon').textContent = f.icon;
+            document.getElementById('fortuneQuote').textContent = f.quote;
+            document.getElementById('fortuneAuthor').textContent = f.author;
+            const fd = document.getElementById('fortuneDisplay');
+            fd.style.display = 'block'; fd.style.opacity = 0; fd.style.transition = 'opacity 0.5s';
+            setTimeout(() => fd.style.opacity = 1, 50);
+        }
+
+        function toggleRain() {
+            rainEnabled = !rainEnabled;
+            const btn = document.getElementById('rainBtn');
+            btn.classList.toggle('active', rainEnabled);
+            btn.textContent = rainEnabled ? '🌧 Rain' : '☀️ Clear';
+        }
+
+        function setNav(el) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+        }
+        function setMood(el, mood) {
+            document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+
+    </script>
+</body>
+
+</html>
